@@ -25,7 +25,7 @@ TARGETS := test clean all ctest
 export
 
 .update-submodules:
-	git submodule update --init --recursive
+	if [ -f .gitmodules ]; then git submodule update --init --recursive; fi
 	touch .update-submodules
 
 .gitmodules: .update-submodules
