@@ -264,6 +264,12 @@ subtree-split: ## Split infra changes into a branch for upstreaming as a PR
 subtree-add: ## Initial import of infra as git subtree (squash)
 	git subtree add --squash --prefix=infra $(INFRA_REMOTE) $(INFRA_BRANCH)
 
+COPIER_REF ?= copier-extended
+
+.PHONY: copier-update
+copier-update: ## Merge template changes into this project with copier
+	uvx copier update --trust --vcs-ref=$(COPIER_REF)
+
 ifeq ($(UV),)
 define install_uv_cmd
 pipx install uv

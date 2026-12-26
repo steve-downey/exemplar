@@ -1,50 +1,58 @@
 # Branch Policy: `copier-extended`
 
-## DO NOT REBASE THIS BRANCH
+## Do not rebase this branch
 
-**This branch MUST NOT be rebased onto `main` or any other branch.**
+**This branch must not be rebased onto `main` or any other branch.**
 
-Copier records the commit hash and VCS ref of the template source in every
-generated project's `.copier-answers.yml`. If this branch is rebased, those
-recorded commit hashes become invalid, breaking `copier update` for every
-project that was generated from this template.
+Copier records the commit of the template in each generated project's `.copier-answers.yml`, and `copier update` checks that commit out again.
+A rebase rewrites it, and every project generated from it loses the ability to update.
 
-## Merge Policy
+## What this branch is
 
-Changes from `exemplar/main` or `copier` **must be merged** into this branch,
-never rebased:
+`copier-extended` is `main` plus developer infrastructure, in both the repository root and `copier/template/`:
 
-```bash
-git checkout copier-extended
-git merge copier          # merge upstream copier changes
-# resolve conflicts if any
-```
+- `Makefile`, the build workflow driver, using `uv run cmake`.
+- `pyproject.toml`, the Python development dependencies.
+- `cmake/`, local toolchain files for choosing a compiler.
+- GitHub workflows for CodeQL, OSSF Scorecard and Doxygen.
+- A coverage target in `CMakeLists.txt`.
+- A post-generation formatting task, `copier/format_project.sh`.
+- An `_src_path` that points at this fork instead of `bemanproject/exemplar`.
 
-## What This Branch Is
+The template itself is upstream's, so keep the additions as new files where possible.
 
-`copier-extended` adds developer infrastructure on top of the upstream
-`copier` branch:
+## Updating from upstream
 
-- **Makefile** -- build workflow driver using `uv run cmake`
-- **pyproject.toml** -- Python dev dependencies (cmake, clang-format, gcovr, pre-commit)
-- **cmake/** -- local toolchain files for compiler version selection
-- **GitHub workflows** -- CodeQL, OSSF Scorecard, Doxygen
-- **Git subtree targets** -- `make subtree-pull`, `make subtree-split` for infra management
-
-These additions are purely additive (new files) to minimize merge conflicts
-when incorporating upstream changes.
-
-## Updating From Upstream
+Merge `main`, which is kept equal to `upstream/main`:
 
 ```bash
-# Merge upstream copier branch changes
-git checkout copier-extended
-git fetch origin
-git merge origin/copier
-
-# Or merge main into copier first, then copier into copier-extended
-git checkout copier
-git merge origin/main
-git checkout copier-extended
-git merge copier
+git switch copier-extended
+git merge main
+./copier/check_copier.sh
 ```
+
+The root and the output of `copier/template/` must stay identical, so a change to one of the added files is made in both places.
+
+## Updating a generated project
+
+The extended template is on this branch and in no tag, so the branch has to be named:
+
+```bash
+make copier-update
+# or, where there is no Makefile yet
+uvx copier update --trust --vcs-ref=copier-extended
+```
+
+A project whose `_src_path` is a local path needs it changed to `https://github.com/steve-downey/exemplar.git` first, and that change committed.
+
+## Adding the template to an existing project
+
+From a clean checkout on a new branch:
+
+```bash
+uvx copier copy --trust --vcs-ref=copier-extended \
+    https://github.com/steve-downey/exemplar.git .
+```
+
+Review every file Copier offers to overwrite.
+The formatting task does not run in an existing repository.
