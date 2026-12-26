@@ -36,6 +36,9 @@ test_project_variant() {
         --defaults \
         --vcs-ref=HEAD \
         -d project_name=test_project \
+        -d maintainer=test_maintainer \
+        -d paper=P0898R3 \
+        -d description="A generated test project" \
         -d generating_exemplar=false \
         -d unit_test_library="$unit_test_library" \
         "$repo_root" \
