@@ -47,12 +47,16 @@ A project whose `_src_path` is a local path needs it changed to `https://github.
 
 ## Adding the template to an existing project
 
-From a clean checkout on a new branch:
+From a checkout of this branch, against a clean checkout of the project on a new branch:
 
 ```bash
-uvx copier copy --trust --vcs-ref=copier-extended \
-    https://github.com/steve-downey/exemplar.git .
+copier/adopt.sh ~/src/project/branch \
+    -d project_name=project -d maintainer=user -d paper=P0000 \
+    -d description="A Beman library" -d unit_test_library=gtest \
+    -d minimum_cpp_build_version=20
 ```
 
-Review every file Copier offers to overwrite.
+It takes the template's infrastructure, keeps the project's own sources, `CMakeLists.txt`, README and lock file, and commits nothing.
+Review the diff before committing, above all `.github/workflows/ci_tests.yml`, `CMakePresets.json` and `.pre-commit-config.yaml`.
+`make coverage` also needs the coverage section at the end of the template's `CMakeLists.txt`.
 The formatting task does not run in an existing repository.
