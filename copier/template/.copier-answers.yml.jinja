@@ -6,7 +6,6 @@
 # branch, not in a tag or on the default branch.
 {{ dict(_copier_answers, _src_path="https://github.com/steve-downey/exemplar.git") | to_nice_yaml -}}
 
-# Hidden variables manually tracked because 'when: false' omits them from _copier_answers
 {% if 'owner' not in _copier_answers %}
 owner: {{ owner | to_json }}
 {% endif %}
