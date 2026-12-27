@@ -29,10 +29,26 @@ if ! command -v uvx >/dev/null 2>&1; then
     exit 0
 fi
 
+# In a git repository, only the files that differ from what is committed are
+# candidates: on 'copier update' or when adopting the template, those are the
+# files just rendered, and the project's other sources are left alone. A fresh
+# directory, including the scratch renders 'copier update' compares, has no .git
+# and is formatted whole.
+list_files() {
+    if [ -e .git ]; then
+        git ls-files -z --modified --others --exclude-standard |
+            while IFS= read -r -d '' f; do
+                case "$f" in infra/* | port/* | build/*) continue ;; esac
+                [ -f "$f" ] && printf './%s\0' "$f"
+            done
+    else
+        find . \( "${prune[@]}" \) -prune -o -type f -print0
+    fi
+}
+
 # --- CMake: gersemi ---
 mapfile -d '' cmake_files < <(
-    find . \( "${prune[@]}" \) -prune -o \
-        \( -name CMakeLists.txt -o -name '*.cmake' \) -type f -print0
+    list_files | grep -z -E '(/CMakeLists\.txt|\.cmake)$'
 )
 if ((${#cmake_files[@]})); then
     echo "Formatting ${#cmake_files[@]} CMake file(s) with gersemi ${GERSEMI_VERSION}..."
@@ -42,10 +58,7 @@ fi
 
 # --- C/C++: clang-format ---
 mapfile -d '' cpp_files < <(
-    find . \( "${prune[@]}" \) -prune -o \
-        \( -name '*.cpp' -o -name '*.hpp' -o -name '*.cppm' \
-           -o -name '*.cc' -o -name '*.cxx' -o -name '*.h' \
-           -o -name '*.hh' -o -name '*.ixx' \) -type f -print0
+    list_files | grep -z -E '\.(cpp|hpp|cppm|cc|cxx|h|hh|ixx)$'
 )
 if ((${#cpp_files[@]})); then
     echo "Formatting ${#cpp_files[@]} C/C++ file(s) with clang-format ${CLANG_FORMAT_VERSION}..."

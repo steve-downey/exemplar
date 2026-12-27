@@ -2,6 +2,10 @@ _min_copier_version: "9.14.3"
 _subdirectory: copier/template
 _envops:
   trim_blocks: true
+# Copier does not reload the answers to 'when: false' questions, so the hidden
+# values below are read back from the project's answers file.
+_external_data:
+  previous: .copier-answers.yml
 
 project_name:
   type: str
@@ -51,7 +55,7 @@ generating_exemplar:
 owner:
   type: str
   when: false
-  default: "{{ owner | default('bemanproject') }}"
+  default: "{{ owner | default(_external_data.previous.owner | default('bemanproject')) }}"
 
 ci_tests_cron:
   type: str
@@ -62,6 +66,8 @@ ci_tests_cron:
   default: >-
     {%- if ci_tests_cron is defined and ci_tests_cron != "" -%}
       {{ ci_tests_cron }}
+    {%- elif _external_data.previous.ci_tests_cron is defined -%}
+      {{ _external_data.previous.ci_tests_cron }}
     {%- else -%}
       {{ range(0, 60)|random }} {{ range(13, 18)|random }} * * {{ range(0, 7)|random }}
     {%- endif -%}
@@ -73,14 +79,13 @@ pre_commit_update_cron:
   default: >-
     {%- if pre_commit_update_cron is defined and pre_commit_update_cron != "" -%}
       {{ pre_commit_update_cron }}
+    {%- elif _external_data.previous.pre_commit_update_cron is defined -%}
+      {{ _external_data.previous.pre_commit_update_cron }}
     {%- else -%}
       {{ range(0, 60)|random }} {{ range(13, 18)|random }} * * {{ range(0, 7)|random }}
     {%- endif -%}
 
 _tasks:
-  # Format a freshly rendered tree with the project's own formatters, so that it
-  # passes pre-commit whatever the length of the project name. An existing
-  # repository is left alone: adopting the template must not reformat its code.
-  # The scratch renders that 'copier update' compares have no .git, so both sides
-  # of the comparison are formatted alike.
-  - '[ -e .git ] || bash "{{ _copier_conf.src_path }}/copier/format_project.sh"'
+  # Format what was just rendered with the project's own formatters, so that it
+  # passes pre-commit whatever the length of the project name.
+  - bash "{{ _copier_conf.src_path }}/copier/format_project.sh"
