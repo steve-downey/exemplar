@@ -7,6 +7,12 @@
 {{ dict(_copier_answers, _src_path="https://github.com/steve-downey/exemplar.git") | to_nice_yaml -}}
 
 # Hidden variables manually tracked because 'when: false' omits them from _copier_answers
+{% if 'owner' not in _copier_answers %}
 owner: {{ owner | to_json }}
+{% endif %}
+{% if 'ci_tests_cron' not in _copier_answers %}
 ci_tests_cron: {{ ci_tests_cron | to_json }}
+{% endif %}
+{% if 'pre_commit_update_cron' not in _copier_answers %}
 pre_commit_update_cron: {{ pre_commit_update_cron | to_json }}
+{% endif %}

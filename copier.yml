@@ -2,8 +2,10 @@ _min_copier_version: "9.14.3"
 _subdirectory: copier/template
 _envops:
   trim_blocks: true
-# Copier does not reload the answers to 'when: false' questions, so the hidden
-# values below are read back from the project's answers file.
+# Copier neither reloads the answers to 'when: false' questions nor passes them
+# to the scratch render that supplies the new side of a conflicted file. So the
+# hidden values below become ordinary questions once the project's answers file
+# holds them.
 _external_data:
   previous: .copier-answers.yml
 
@@ -54,12 +56,12 @@ generating_exemplar:
 
 owner:
   type: str
-  when: false
+  when: "{{ _external_data.previous.owner is defined }}"
   default: "{{ owner | default(_external_data.previous.owner | default('bemanproject')) }}"
 
 ci_tests_cron:
   type: str
-  when: false
+  when: "{{ _external_data.previous.ci_tests_cron is defined }}"
   # If a cron was already saved in .copier-answers.yml, reuse it to prevent
   # merge conflicts on update. Otherwise, generate a random one to spread
   # CI load across all Beman projects.
@@ -74,7 +76,7 @@ ci_tests_cron:
 
 pre_commit_update_cron:
   type: str
-  when: false
+  when: "{{ _external_data.previous.pre_commit_update_cron is defined }}"
   # Same logic as above: reuse existing or generate random.
   default: >-
     {%- if pre_commit_update_cron is defined and pre_commit_update_cron != "" -%}
